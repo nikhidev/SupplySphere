@@ -1,0 +1,62 @@
+import {test,expect,type Page} from '@playwright/test';
+import {mkdir} from 'node:fs/promises';
+const password='synthetic-browser-fixture-password';
+async function login(page:Page,role:string,name:string){
+  const account=page.locator('.account');
+  const dialog=page.getByRole('dialog');
+  if(await account.textContent()!=='Sign in'){
+    await account.click();
+    await dialog.getByRole('button',{name:'Sign out',exact:true}).click();
+    await expect(account).toHaveText('Sign in');
+  }
+  await account.click();
+  await dialog.getByLabel('Sign in as').selectOption(role);
+  await dialog.getByLabel('Username').fill(role);
+  await dialog.getByLabel('Password').fill(password);
+  await dialog.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(account).toHaveText(name);
+}
+test('planner reserves, warehouse completes, quality releases and warehouse dispatches',async({page})=>{
+  await mkdir('output/evidence',{recursive:true});
+  await page.goto('/',{waitUntil:'domcontentloaded',timeout:45000});
+  await expect(page.getByRole('heading',{name:/Material in. Quality out./})).toBeVisible();
+  const snap=(label:string)=>page.screenshot({path:'output/evidence/'+label+'.png'});
+  const nav=page.getByRole('navigation',{name:'Workspace'});
+  await login(page,'planner','Avery Chen');
+  await expect(page.getByText('5,000 g',{exact:true})).toBeVisible();
+  await snap('planning');
+  await nav.getByRole('button',{name:'Work orders',exact:true}).click();
+  const large=page.getByRole('article').filter({hasText:'30 units'});
+  const small=page.getByRole('article').filter({hasText:'20 units'});
+  await large.getByRole('button',{name:'Release materials'}).click();
+  await expect(large.getByText('released',{exact:true})).toBeVisible();
+  await small.getByRole('button',{name:'Release materials'}).click();
+  await expect(page.getByRole('alert')).toContainText('No materials were reserved');
+  await snap('reservation');
+  await login(page,'warehouse','Aditi Menon');
+  await nav.getByRole('button',{name:'Work orders',exact:true}).click();
+  await large.getByRole('button',{name:'Complete production'}).click();
+  await expect(page.getByRole('status')).toContainText('quality hold');
+  await large.getByRole('button',{name:'Trace batch'}).click();
+  await expect(page.getByRole('dialog').getByText(/Steel sheet · 15,000 g/)).toBeVisible();
+  await snap('trace');
+  await page.getByRole('dialog').getByRole('button',{name:'Close'}).click();
+  await nav.getByRole('button',{name:'Dispatch',exact:true}).click();
+  await expect(page.getByText('No lots in this view.')).toBeVisible();
+  await login(page,'quality','Riley Sen');
+  await page.getByRole('button',{name:'Inspect batch'}).click();
+  const inspection=page.getByRole('dialog');
+  await inspection.getByLabel('Notes').fill('Fictional batch meets visual and dimensional checks.');
+  await snap('quality');
+  await inspection.getByRole('button',{name:'Record inspection'}).click();
+  await expect(page.getByRole('status')).toContainText('Inspection recorded');
+  await login(page,'warehouse','Aditi Menon');
+  await nav.getByRole('button',{name:'Dispatch',exact:true}).click();
+  await page.getByRole('article').getByRole('button',{name:'Dispatch',exact:true}).click();
+  const dispatch=page.getByRole('dialog');
+  await dispatch.getByLabel('Units').fill('5');
+  await dispatch.getByLabel('Destination').fill('Demo outbound dock');
+  await dispatch.getByRole('button',{name:'Record sandbox dispatch'}).click();
+  await expect(page.getByText('Demo outbound dock')).toBeVisible();
+  await snap('dispatch');
+});

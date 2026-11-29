@@ -1,0 +1,45 @@
+services:
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://supplysphere:${DB_PASSWORD:?Set DB_PASSWORD}@db:5432/supplysphere
+      ACCOUNT_PASSWORDS: ${ACCOUNT_PASSWORDS:?Set ACCOUNT_PASSWORDS}
+      SERVICE_KEY: ${SERVICE_KEY:?Set SERVICE_KEY}
+      PLANNING_URL: http://planning:8000
+      HOST: 0.0.0.0
+      COOKIE_SECURE: "${COOKIE_SECURE:-0}"
+      REQUEST_LOGS: "1"
+    ports: ["127.0.0.1:4508:4508"]
+    depends_on:
+      db:
+        condition: service_healthy
+      planning:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:4508/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: supplysphere
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      POSTGRES_DB: supplysphere
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U supplysphere -d supplysphere"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  planning:
+    build: services/planning
+    environment:
+      SERVICE_KEY: ${SERVICE_KEY:?Set SERVICE_KEY}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+volumes:
+  database:

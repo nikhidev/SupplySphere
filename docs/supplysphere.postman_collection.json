@@ -1,0 +1,336 @@
+{
+  "info": {
+    "name": "SupplySphere API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:4508/api/v1"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "workId",
+      "value": "53fa8788-ec58-47ac-a8b3-a6d6fb4371e2"
+    },
+    {
+      "key": "lotId",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.variables.set('due', new Date(Date.now()+7*86400000).toISOString().slice(0,10));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Liveness",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Readiness",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/ready"
+      }
+    },
+    {
+      "name": "Request counters",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/metrics"
+      }
+    },
+    {
+      "name": "Sign in",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"account\": \"planner\",\n  \"password\": \"{{password}}\",\n  \"role\": \"planner\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Current account",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/me"
+      }
+    },
+    {
+      "name": "Rotate session",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/refresh"
+      }
+    },
+    {
+      "name": "Sign out",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    },
+    {
+      "name": "List suppliers",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/suppliers"
+      }
+    },
+    {
+      "name": "List items",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/items"
+      }
+    },
+    {
+      "name": "List warehouse bins",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/warehouses"
+      }
+    },
+    {
+      "name": "List BOM versions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/boms"
+      }
+    },
+    {
+      "name": "Read lot balances",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/inventory"
+      }
+    },
+    {
+      "name": "Read stock movements",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/ledger"
+      }
+    },
+    {
+      "name": "List scoped purchase orders",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/purchase-orders"
+      }
+    },
+    {
+      "name": "Draft a purchase order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/purchase-orders",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplier\": \"vertex\",\n  \"item\": \"steel\",\n  \"qty\": 5,\n  \"unit\": \"kg\",\n  \"price\": 20,\n  \"due\": \"{{due}}\",\n  \"bin\": \"A-01\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code < 300) pm.collectionVariables.set('orderId',pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Approve purchase order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/purchase-orders/{{orderId}}/approve"
+      }
+    },
+    {
+      "name": "Post goods receipt",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/purchase-orders/{{orderId}}/receive",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reference\": \"{{$guid}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "List work orders",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/work-orders"
+      }
+    },
+    {
+      "name": "Plan work order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/work-orders",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bom\": \"drive-v1\",\n  \"bin\": \"A-01\",\n  \"qty\": 30\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code < 300) pm.collectionVariables.set('workId',pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Release or complete work order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/work-orders/{{workId}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"release\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Complete released work order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/work-orders/{{workId}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"complete\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code < 300) pm.collectionVariables.set('lotId',pm.response.json().data.batch);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inspect finished batch",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lots/{{lotId}}/inspect",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"outcome\": \"pass\",\n  \"note\": \"Synthetic inspection evidence.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Record sandbox dispatch",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/lots/{{lotId}}/dispatch",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reference\": \"{{$guid}}\",\n  \"qty\": 5,\n  \"destination\": \"Demo outbound dock\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Trace batch and input lots",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/lots/{{lotId}}/trace"
+      }
+    },
+    {
+      "name": "List dispatch records",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dispatches"
+      }
+    },
+    {
+      "name": "Read MRP and operations indicators",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/planning"
+      }
+    }
+  ]
+}
