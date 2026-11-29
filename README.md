@@ -2,6 +2,8 @@
 
 SupplySphere is a manufacturing assessment project that connects purchasing, stock receipts, material reservation, production, quality and dispatch in one synthetic plant.
 
+![SupplySphere planning dashboard showing a material shortage](docs/images/planning.png)
+
 ## Run locally
 
 Use Node.js 20.9+, Python 3.12, npm and PowerShell. In the project folder:

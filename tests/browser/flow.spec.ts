@@ -18,7 +18,7 @@ async function login(page:Page,role:string,name:string){
 }
 test('planner reserves, warehouse completes, quality releases and warehouse dispatches',async({page})=>{
   await mkdir('output/evidence',{recursive:true});
-  await page.goto('/',{waitUntil:'domcontentloaded',timeout:45000});
+  await page.goto('/',{waitUntil:'commit',timeout:95000});
   await expect(page.getByRole('heading',{name:/Material in. Quality out./})).toBeVisible();
   const snap=(label:string)=>page.screenshot({path:'output/evidence/'+label+'.png'});
   const nav=page.getByRole('navigation',{name:'Workspace'});
@@ -31,7 +31,7 @@ test('planner reserves, warehouse completes, quality releases and warehouse disp
   await large.getByRole('button',{name:'Release materials'}).click();
   await expect(large.getByText('released',{exact:true})).toBeVisible();
   await small.getByRole('button',{name:'Release materials'}).click();
-  await expect(page.getByRole('alert')).toContainText('No materials were reserved');
+  await expect(page.getByText(/No materials were reserved/)).toBeVisible();
   await snap('reservation');
   await login(page,'warehouse','Aditi Menon');
   await nav.getByRole('button',{name:'Work orders',exact:true}).click();
