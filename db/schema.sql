@@ -1,4 +1,5 @@
 CREATE TABLE IF NOT EXISTS accounts(id text PRIMARY KEY,name text NOT NULL,role text NOT NULL);
+CREATE TABLE IF NOT EXISTS public_credentials(account text PRIMARY KEY REFERENCES accounts ON DELETE CASCADE, salt text NOT NULL, password_hash text NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions(token text PRIMARY KEY,account text NOT NULL REFERENCES accounts,expires timestamptz NOT NULL,password_verified boolean NOT NULL DEFAULT true);
 CREATE TABLE IF NOT EXISTS suppliers(id text PRIMARY KEY,account text UNIQUE REFERENCES accounts,name text NOT NULL,lead_days int NOT NULL CHECK(lead_days>=0));
 CREATE TABLE IF NOT EXISTS warehouses(id text PRIMARY KEY,name text NOT NULL);

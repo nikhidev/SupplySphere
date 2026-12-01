@@ -1,5 +1,7 @@
 'use client';
 
+import {PublicSignup} from './public-signup';
+
 import {FormEvent,useState} from 'react';
 import {QueryClient,QueryClientProvider,useQuery,useQueryClient} from '@tanstack/react-query';
 import {z} from 'zod';
@@ -38,12 +40,14 @@ function Workspace(){
   const cache=useQueryClient();
   const [nav,setNav]=useState<Tab|null>(null);
   const [modal,setModal]=useState<Modal|null>(null);
-  const [role,setRole]=useState('planner');
+  const [selectedRole,setRole]=useState<string|null>(null);
   const [message,setMessage]=useState('');
   const [failed,setFailed]=useState(false);
   const [busy,setBusy]=useState(false);
   const [refs,setRefs]=useState<Record<string,string>>({});
   const [itemId,setItemId]=useState('steel');
+  const config=useQuery({queryKey:['config'],queryFn:()=>api<{registrationEnabled:boolean}>('/config')}).data;
+  const role=selectedRole??(config?.registrationEnabled?'supplier':'planner');
   const user=useQuery({queryKey:['me'],queryFn:()=>api<Account>('/auth/me').catch(()=>null)}).data;
   const tabs=user?roleTabs[user.role]:[];
   const active=nav&&tabs.includes(nav)?nav:tabs[0];
@@ -125,6 +129,10 @@ function Workspace(){
     </div>
     {modal&&<Dialog title={dialogName} close={()=>setModal(null)}>
       {notice}
+      {modal.type==='account'&&!user&&config?.registrationEnabled&&<PublicSignup busy={busy} submit={event=>submit(event,async form=>{
+        const next=await api<Account>('/auth/register','POST',{account:form.get('account'),name:form.get('name'),password:form.get('password')});
+        cache.setQueryData(['me'],next);setNav(roleTabs[next.role][0]);setModal(null);return 'Signed in as '+next.name+'.';
+      })}/>}
       {modal.type==='account'&&(user?<><p>{user.name} · {roles.find(([id])=>id===user.role)?.[1]}</p><button className="secondary" onClick={()=>void run(async()=>{await api('/auth/logout','POST');cache.setQueryData(['me'],null);setNav(null);setModal(null);return 'Signed out.';})}>Sign out</button></>:<form onSubmit={event=>submit(event,async form=>{
         const credentials=login.parse({account:form.get('account'),password:form.get('password')});
         const next=await api<Account>('/auth/login','POST',{...credentials,account:credentials.account.toLowerCase(),role});

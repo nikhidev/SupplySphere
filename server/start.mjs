@@ -7,7 +7,7 @@ const port=Number(process.env.PORT||4508),host=process.env.HOST||'127.0.0.1';
 const db=await connect({url:process.env.DATABASE_URL,path:process.env.SUPPLYSPHERE_EPHEMERAL==='1'?undefined:'.data/supplysphere'});
 const app=express();
 app.disable('x-powered-by');
-app.use('/api/v1',apiFor(db,{passwords:JSON.parse(process.env.ACCOUNT_PASSWORDS||'{}'),secure:process.env.COOKIE_SECURE==='1'}));
+app.use('/api/v1',apiFor(db,{passwords:JSON.parse(process.env.ACCOUNT_PASSWORDS||'{}'),registrationEnabled:!!process.env.DATABASE_URL||(['127.0.0.1','localhost','::1'].includes(host)&&process.env.SUPPLYSPHERE_EPHEMERAL!=='1'),secure:process.env.COOKIE_SECURE==='1'}));
 const ui=next({dev:!process.argv.includes('--production'),hostname:host,port,webpack:true});
 await ui.prepare();
 const handle=ui.getRequestHandler();
